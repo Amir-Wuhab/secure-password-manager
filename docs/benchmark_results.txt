@@ -1,0 +1,49 @@
+==================================================================
+Secure Password Manager -- performance benchmark
+==================================================================
+  Python 3.12.3 on linux
+  CPU count: 1
+
+1. Key derivation cost
+----------------------
+  Argon2id (t=3, m=64 MiB, p=4) :   152.9 ms  (sd 7.8)
+    -> about 6.5 guesses/second on this machine,
+       roughly 0.57 million guesses/day
+  PBKDF2-HMAC-SHA256 (600k iter) :   104.7 ms  (sd 3.3)
+
+  Comparison with an unsalted, unstretched hash:
+  Plain SHA-256 (NOT used here)  :  0.0007 ms
+    -> Argon2id is about 217,569x more expensive per guess.
+       That factor is the entire point of using a KDF.
+
+2. AES-256-GCM throughput
+-------------------------
+     1 KB: encrypt    0.16 ms   decrypt    0.01 ms   (     6 MB/s)
+   100 KB: encrypt    0.03 ms   decrypt    0.02 ms   (  3881 MB/s)
+     1 MB: encrypt    0.32 ms   decrypt    0.24 ms   (  3155 MB/s)
+    10 MB: encrypt    3.34 ms   decrypt    2.37 ms   (  2993 MB/s)
+
+  Encryption is never the bottleneck: a realistic vault of a few
+  hundred entries is well under 100 KB, so the KDF dominates entirely.
+
+3. Vault scaling
+----------------
+   entries   file size       save     unlock     search
+  --------  ----------  ---------  ---------  ---------
+        10       4.9 KB      0.6 ms    145.8 ms    0.007 ms
+        50      22.9 KB      0.8 ms    148.2 ms    0.022 ms
+       100      45.3 KB      1.2 ms    145.6 ms    0.042 ms
+       500     226.0 KB      4.3 ms    156.3 ms    0.207 ms
+      1000     452.0 KB      7.1 ms    168.9 ms    0.395 ms
+
+  Save and unlock are dominated by the fixed Argon2id cost, not by
+  the number of entries. Search is linear but negligible at this scale.
+
+4. Password generation
+----------------------
+  generate_password(20): 0.0534 ms  (sd 0.0119)
+  -> about 18,725 passwords/second
+  10,000 generated, 10,000 unique (no collisions)
+  entropy estimate: 131.1 bits (min 131.1, max 131.1)
+
+==================================================================

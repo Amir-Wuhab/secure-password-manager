@@ -1,0 +1,43 @@
+
+digraph UnlockFlow {
+  rankdir=TB;
+  bgcolor="white";
+  node [fontname="Helvetica", fontsize=10, style=filled, fillcolor="#f4f6f8"];
+  edge [fontname="Helvetica", fontsize=9, color="#1b2430"];
+
+  START [shape=oval, fillcolor="#1b2430", fontcolor=white, label="Start"];
+  EXIST [shape=diamond, label="Vault file\nexists?", height=0.9, width=1.7];
+  CREATE [shape=box, label="Prompt for new master password\n+ confirmation\nwarn if entropy < 60 bits"];
+  NEWSALT [shape=box, fillcolor="#fdecea", label="Generate 16-byte salt\nderive key (Argon2id)\nwrite empty vault"];
+
+  PROMPT [shape=box, label="Prompt for master password\n(no echo)"];
+  DERIVE [shape=box, fillcolor="#fdecea", label="Derive candidate key\nusing salt + params\nread from header"];
+  DEC    [shape=diamond, fillcolor="#fdecea", label="AES-GCM\ndecrypt +\ntag verify", height=1.0, width=1.7];
+
+  ATT [shape=diamond, label="Attempts\n< 5 ?", height=0.9, width=1.5];
+  DELAY [shape=box, fillcolor="#fff3cd", label="Exponential backoff\n1s, 2s, 4s, 8s"];
+  ABORT [shape=oval, fillcolor="#f8d7da", label="Abort"];
+
+  LOAD [shape=box, fillcolor="#d4edda", label="Load entries into memory\nstart auto-lock timer"];
+  USE  [shape=box, label="User performs operations\n(each refreshes the timer)"];
+  IDLE [shape=diamond, label="Idle >\n300 s ?", height=0.9, width=1.5];
+  LOCK [shape=box, fillcolor="#fff3cd", label="Save if dirty\nzeroise key\nclear entries"];
+  END  [shape=oval, fillcolor="#1b2430", fontcolor=white, label="Locked"];
+
+  START -> EXIST;
+  EXIST -> CREATE [label="no"];
+  CREATE -> NEWSALT -> LOAD;
+  EXIST -> PROMPT [label="yes"];
+  PROMPT -> DERIVE -> DEC;
+  DEC -> ATT [label="fail"];
+  ATT -> DELAY [label="yes"];
+  DELAY -> PROMPT;
+  ATT -> ABORT [label="no"];
+  DEC -> LOAD [label="success"];
+  LOAD -> USE;
+  USE -> IDLE;
+  IDLE -> USE [label="no"];
+  IDLE -> LOCK [label="yes"];
+  USE -> LOCK [label="user locks / exits", style=dashed];
+  LOCK -> END;
+}

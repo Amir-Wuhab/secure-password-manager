@@ -1,0 +1,42 @@
+
+digraph EncryptDFD {
+  rankdir=TB;
+  bgcolor="white";
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9, color="#1b2430"];
+
+  MP  [shape=box, style="rounded,filled", fillcolor="#1b2430", fontcolor=white,
+       label="Master\npassword"];
+  ENT [shape=box, style="rounded,filled", fillcolor="#1b2430", fontcolor=white,
+       label="Credential\nentries"];
+
+  SALT [shape=parallelogram, style=filled, fillcolor="#fff8e1",
+        label="Random salt\n(16 bytes)"];
+  NONCE [shape=parallelogram, style=filled, fillcolor="#fff8e1",
+         label="Fresh nonce\n(12 bytes)"];
+
+  KDF [shape=box, style=filled, fillcolor="#fdecea", color="#c0504d", penwidth=2,
+       label="Argon2id\nt=3, m=64 MiB, p=4"];
+  KEY [shape=parallelogram, style=filled, fillcolor="#fdecea",
+       label="Master key\n256 bits"];
+
+  JSON [shape=box, style=filled, fillcolor="#f4f6f8", label="Serialise\nto JSON"];
+  HDR  [shape=parallelogram, style=filled, fillcolor="#e8f5f3",
+        label="Header (AAD)\nformat, version,\ncipher, KDF params"];
+
+  GCM [shape=box, style=filled, fillcolor="#fdecea", color="#c0504d", penwidth=2,
+       label="AES-256-GCM\nencrypt"];
+  CT  [shape=parallelogram, style=filled, fillcolor="#e8f5f3",
+       label="Ciphertext\n+ 128-bit tag"];
+
+  FILE [shape=cylinder, style=filled, fillcolor="#fff8e1",
+        label="vault.spm\n(atomic write,\nmode 0600)"];
+
+  MP -> KDF;  SALT -> KDF;  KDF -> KEY;
+  ENT -> JSON -> GCM;
+  KEY -> GCM;  NONCE -> GCM;  HDR -> GCM [label="authenticated,\nnot encrypted"];
+  GCM -> CT -> FILE;
+  HDR -> FILE [label="stored in clear", style=dashed];
+  SALT -> HDR [style=dashed];
+  NONCE -> FILE [style=dashed];
+}

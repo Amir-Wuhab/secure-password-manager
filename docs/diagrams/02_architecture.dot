@@ -1,0 +1,46 @@
+
+digraph Architecture {
+  rankdir=TB;
+  bgcolor="white";
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11,
+        fillcolor="#f4f6f8", color="#1b2430"];
+  edge [fontname="Helvetica", fontsize=9, color="#1b2430"];
+  compound=true;
+
+  subgraph cluster_ui {
+    label="Presentation layer"; fontname="Helvetica"; fontsize=12;
+    color="#2f9e8f"; style=rounded; penwidth=2;
+    GUI [label="gui.py\nTkinter desktop UI"];
+    CLI [label="cli.py\ncommand line + shell"];
+  }
+
+  subgraph cluster_logic {
+    label="Application layer"; fontname="Helvetica"; fontsize=12;
+    color="#2f9e8f"; style=rounded; penwidth=2;
+    VAULT [label="vault.py\nVault, Entry\nCRUD - search - audit\nauto-lock - atomic save"];
+  }
+
+  subgraph cluster_crypto {
+    label="Cryptographic layer"; fontname="Helvetica"; fontsize=12;
+    color="#c0504d"; style=rounded; penwidth=2;
+    CORE [label="crypto_core.py\nderive_key - encrypt - decrypt\ngenerate_password - entropy",
+          fillcolor="#fdecea"];
+  }
+
+  subgraph cluster_lib {
+    label="Library layer"; fontname="Helvetica"; fontsize=12;
+    color="#888888"; style=rounded; penwidth=2;
+    LIB [label="python cryptography\nArgon2id - AES-256-GCM - PBKDF2", fillcolor="#eeeeee"];
+    OS  [label="os.urandom / secrets\nOS CSPRNG", fillcolor="#eeeeee"];
+  }
+
+  DISK [shape=cylinder, label="vault.spm\nencrypted JSON\n(mode 0600)",
+        fillcolor="#fff8e1", style="filled"];
+
+  GUI   -> VAULT [label="Vault API only"];
+  CLI   -> VAULT [label="Vault API only"];
+  VAULT -> CORE  [label="key + AEAD ops"];
+  CORE  -> LIB;
+  CORE  -> OS    [label="salt, nonce,\npassword bytes"];
+  VAULT -> DISK  [label="save() / unlock()", dir=both];
+}

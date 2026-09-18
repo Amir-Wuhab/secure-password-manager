@@ -1,0 +1,49 @@
+
+digraph UseCase {
+  rankdir=LR;
+  bgcolor="white";
+  node [fontname="Helvetica", fontsize=11];
+  edge [fontname="Helvetica", fontsize=9, color="#1b2430"];
+
+  User [shape=box, style="rounded,filled", fillcolor="#1b2430",
+        fontcolor=white, label="User\n(vault owner)", width=1.5];
+
+  subgraph cluster_system {
+    label="Secure Password Manager";
+    fontname="Helvetica"; fontsize=13; color="#2f9e8f";
+    style=rounded; penwidth=2;
+
+    UC1  [shape=ellipse, style=filled, fillcolor="#f4f6f8", label="Create vault"];
+    UC2  [shape=ellipse, style=filled, fillcolor="#f4f6f8", label="Unlock vault"];
+    UC3  [shape=ellipse, style=filled, fillcolor="#f4f6f8", label="Add credential"];
+    UC4  [shape=ellipse, style=filled, fillcolor="#f4f6f8", label="View / search\ncredential"];
+    UC5  [shape=ellipse, style=filled, fillcolor="#f4f6f8", label="Update / delete\ncredential"];
+    UC6  [shape=ellipse, style=filled, fillcolor="#f4f6f8", label="Generate\npassword"];
+    UC7  [shape=ellipse, style=filled, fillcolor="#f4f6f8", label="Copy to\nclipboard"];
+    UC8  [shape=ellipse, style=filled, fillcolor="#f4f6f8", label="Audit vault\nhealth"];
+    UC9  [shape=ellipse, style=filled, fillcolor="#f4f6f8", label="Change master\npassword"];
+    UC10 [shape=ellipse, style=filled, fillcolor="#f4f6f8", label="Lock vault"];
+
+    UC11 [shape=ellipse, style="filled,dashed", fillcolor="#fdecea",
+          label="Derive key\n(Argon2id)"];
+    UC12 [shape=ellipse, style="filled,dashed", fillcolor="#fdecea",
+          label="Encrypt vault\n(AES-256-GCM)"];
+    UC13 [shape=ellipse, style="filled,dashed", fillcolor="#fdecea",
+          label="Verify integrity\n(GCM tag)"];
+    UC14 [shape=ellipse, style="filled,dashed", fillcolor="#fff8e1",
+          label="Auto-lock on\ninactivity"];
+  }
+
+  User -> UC1; User -> UC2; User -> UC3; User -> UC4;
+  User -> UC5; User -> UC6; User -> UC7; User -> UC8;
+  User -> UC9; User -> UC10;
+
+  UC1 -> UC11 [style=dashed, label="<<include>>"];
+  UC2 -> UC11 [style=dashed, label="<<include>>"];
+  UC2 -> UC13 [style=dashed, label="<<include>>"];
+  UC3 -> UC12 [style=dashed, label="<<include>>"];
+  UC5 -> UC12 [style=dashed, label="<<include>>"];
+  UC9 -> UC11 [style=dashed, label="<<include>>"];
+  UC9 -> UC12 [style=dashed, label="<<include>>"];
+  UC2 -> UC14 [style=dashed, label="<<extend>>"];
+}

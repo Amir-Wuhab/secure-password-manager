@@ -1,0 +1,38 @@
+
+digraph DecryptDFD {
+  rankdir=TB;
+  bgcolor="white";
+  node [fontname="Helvetica", fontsize=10];
+  edge [fontname="Helvetica", fontsize=9, color="#1b2430"];
+
+  FILE [shape=cylinder, style=filled, fillcolor="#fff8e1", label="vault.spm"];
+  MP   [shape=box, style="rounded,filled", fillcolor="#1b2430", fontcolor=white,
+        label="Master\npassword"];
+
+  PARSE [shape=box, style=filled, fillcolor="#f4f6f8",
+         label="Parse header\nvalidate format\n+ version"];
+  HDR   [shape=parallelogram, style=filled, fillcolor="#e8f5f3",
+         label="Header (AAD)\n+ salt, nonce"];
+  CT    [shape=parallelogram, style=filled, fillcolor="#e8f5f3",
+         label="Ciphertext\n+ tag"];
+
+  KDF [shape=box, style=filled, fillcolor="#fdecea", color="#c0504d", penwidth=2,
+       label="Argon2id\n(params from header)"];
+  KEY [shape=parallelogram, style=filled, fillcolor="#fdecea", label="Candidate key"];
+
+  VERIFY [shape=diamond, style=filled, fillcolor="#fdecea", color="#c0504d", penwidth=2,
+          label="GCM tag\nverifies?", height=1.1, width=1.8];
+
+  FAIL [shape=box, style="rounded,filled", fillcolor="#f8d7da",
+        label="AuthenticationError\nno plaintext released\n(wrong password OR\ntampering -- not\ndistinguished)"];
+  OK   [shape=box, style="rounded,filled", fillcolor="#d4edda",
+        label="Plaintext JSON\n-> Entry objects\nin memory only"];
+
+  FILE -> PARSE;
+  PARSE -> HDR;  PARSE -> CT;
+  MP -> KDF;  HDR -> KDF [label="salt + cost params"];
+  KDF -> KEY -> VERIFY;
+  CT -> VERIFY;  HDR -> VERIFY [label="as AAD"];
+  VERIFY -> FAIL [label="no"];
+  VERIFY -> OK   [label="yes"];
+}
