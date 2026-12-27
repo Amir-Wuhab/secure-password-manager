@@ -5,6 +5,8 @@ A local, zero-knowledge password vault built on **Argon2id** key derivation and
 
 Cryptography Essential — semester project (individual work).
 
+![Unlocked vault](docs/screenshots/02_vault_unlocked.png)
+
 ---
 
 ## What it does
